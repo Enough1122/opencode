@@ -36,9 +36,11 @@ export function createDesktopDraftStore(filename: string) {
     .forEach(({ id }) => db.delete(blobs).where(eq(blobs.id, id)).run())
   const pending = new Map<string, string | null>()
   let timer: ReturnType<typeof setTimeout> | undefined
+  let closed = false
   const flush = () => {
     if (timer) clearTimeout(timer)
     timer = undefined
+    if (closed) return
     const writes = [...pending]
     pending.clear()
     db.transaction((tx) => {
@@ -53,7 +55,8 @@ export function createDesktopDraftStore(filename: string) {
     })
   }
   const schedule = () => {
-    if (!timer) timer = setTimeout(flush, 500)
+    if (closed || timer) return
+    timer = setTimeout(flush, 500)
   }
   return {
     get: (key: string) =>
@@ -61,6 +64,7 @@ export function createDesktopDraftStore(filename: string) {
         ? (pending.get(key) ?? null)
         : (db.select({ value: documents.value }).from(documents).where(eq(documents.key, key)).get()?.value ?? null),
     set(key: string, value: string | null) {
+      if (closed) return
       pending.set(key, value)
       schedule()
     },
@@ -76,6 +80,7 @@ export function createDesktopDraftStore(filename: string) {
     flush,
     close() {
       flush()
+      closed = true
       native.close()
     },
   }
