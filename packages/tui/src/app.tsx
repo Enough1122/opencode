@@ -1208,39 +1208,47 @@ function App(props: { pair?: DialogPairCredentials }) {
     bindings: ["app.exit"],
   }))
 
-  event.on("tui.command.execute", (evt, { workspace }) => {
-    if (workspace !== (location.current?.workspaceID ?? data.location.default().workspaceID)) return
-    keymap.dispatch(evt.data.command)
-  })
+  onCleanup(
+    event.on("tui.command.execute", (evt, { workspace }) => {
+      if (workspace !== (location.current?.workspaceID ?? data.location.default().workspaceID)) return
+      keymap.dispatch(evt.data.command)
+    }),
+  )
 
-  event.on("tui.toast.show", (evt, { workspace }) => {
-    if (workspace !== (location.current?.workspaceID ?? data.location.default().workspaceID)) return
-    toast.show({
-      title: evt.data.title,
-      message: evt.data.message,
-      variant: evt.data.variant,
-      duration: evt.data.duration,
-    })
-  })
-
-  event.on("tui.session.select", (evt, { workspace }) => {
-    if (workspace !== (location.current?.workspaceID ?? data.location.default().workspaceID)) return
-    route.navigate({
-      type: "session",
-      sessionID: evt.data.sessionID,
-    })
-  })
-
-  event.on("session.deleted", (evt) => {
-    if (route.data.type === "session" && route.data.sessionID === evt.data.sessionID) {
-      const title = active?.id === evt.data.sessionID ? active.title : undefined
-      route.navigate({ type: "home" })
+  onCleanup(
+    event.on("tui.toast.show", (evt, { workspace }) => {
+      if (workspace !== (location.current?.workspaceID ?? data.location.default().workspaceID)) return
       toast.show({
-        variant: "info",
-        message: title ? `Session "${title}" was deleted` : "The current session was deleted",
+        title: evt.data.title,
+        message: evt.data.message,
+        variant: evt.data.variant,
+        duration: evt.data.duration,
       })
-    }
-  })
+    }),
+  )
+
+  onCleanup(
+    event.on("tui.session.select", (evt, { workspace }) => {
+      if (workspace !== (location.current?.workspaceID ?? data.location.default().workspaceID)) return
+      route.navigate({
+        type: "session",
+        sessionID: evt.data.sessionID,
+      })
+    }),
+  )
+
+  onCleanup(
+    event.on("session.deleted", (evt) => {
+      if (route.data.type === "session" && route.data.sessionID === evt.data.sessionID) {
+        const title = active?.id === evt.data.sessionID ? active.title : undefined
+        route.navigate({ type: "home" })
+        toast.show({
+          variant: "info",
+          message: title ? `Session "${title}" was deleted` : "The current session was deleted",
+        })
+      }
+    }),
+  )
 
   // Suppress the full-screen overlay for transient startup and event-stream retry states.
   // Initial connection gets a longer grace period; retries surface more quickly.
