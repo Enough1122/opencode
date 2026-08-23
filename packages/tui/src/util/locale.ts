@@ -47,9 +47,10 @@ export function duration(input: number) {
   return `${days}d ${hours}h`
 }
 
+// Cut on grapheme boundaries so surrogate pairs and ZWJ emoji never split into lone surrogates.
 export function truncate(str: string, len: number): string {
   if (str.length <= len) return str
-  return str.slice(0, len - 1) + "…"
+  return graphemes(str).slice(0, len - 1).join("") + "…"
 }
 
 const graphemeSegmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" })
@@ -82,7 +83,7 @@ export function truncateWidth(str: string, width: number): string {
 
 export function truncateLeft(str: string, len: number): string {
   if (str.length <= len) return str
-  return "…" + str.slice(-(len - 1))
+  return "…" + graphemes(str).slice(-(len - 1)).join("")
 }
 
 export function truncateMiddle(str: string, maxLength: number = 35): string {
@@ -91,8 +92,8 @@ export function truncateMiddle(str: string, maxLength: number = 35): string {
   const ellipsis = "…"
   const keepStart = Math.ceil((maxLength - ellipsis.length) / 2)
   const keepEnd = Math.floor((maxLength - ellipsis.length) / 2)
-
-  return str.slice(0, keepStart) + ellipsis + str.slice(-keepEnd)
+  const segments = graphemes(str)
+  return segments.slice(0, keepStart).join("") + ellipsis + segments.slice(-keepEnd).join("")
 }
 
 export * as Locale from "./locale"
