@@ -127,3 +127,17 @@ test("rejects only when no clipboard route accepted the write", async () => {
   expect(await clipboard.write("hello").then(undefined, (error) => error)).toBe(failure)
   expect(writes).toEqual([["hello", { destination: "all-available", selection: "clipboard" }]])
 })
+
+test("strips NUL characters before passing text to the clipboard backend", async () => {
+  const writes: string[] = []
+  const clipboard = createClipboardAdapter(
+    coreClipboard({
+      onWrite: (text) => writes.push(text),
+    }),
+  )
+
+  await clipboard.write("line\0with\0nuls")
+  await clipboard.write("plain text")
+
+  expect(writes).toEqual(["linewithnuls", "plain text"])
+})

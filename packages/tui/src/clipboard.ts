@@ -51,7 +51,8 @@ export function createClipboardAdapter(clipboard: CoreClipboardService): OwnedCl
       throw new Error(`Unexpected clipboard MIME type: ${result.representation.mimeType}`)
     },
     async write(text) {
-      const result = await clipboard.writeText(text, {
+      // NUL bytes break some host clipboard writers, e.g. PowerShell Set-Clipboard
+      const result = await clipboard.writeText(text.replace(/\0/g, ""), {
         destination: "all-available",
         selection: "clipboard",
       })
