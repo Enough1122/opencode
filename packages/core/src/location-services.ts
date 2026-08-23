@@ -21,7 +21,7 @@ import { LocationWatcher } from "./filesystem/location-watcher.js"
 import { Integration } from "./integration.js"
 import { Location } from "./location.js"
 import { LocationMutation } from "./location-mutation.js"
-import { LocationServiceMap } from "./location-service-map.js"
+import { LocationServiceMap, withLocationQueries } from "./location-service-map.js"
 import { ModelResolver } from "./model-resolver.js"
 import { MCP } from "./mcp/index.js"
 import { Permission } from "./permission.js"
@@ -54,7 +54,7 @@ import { ToolOutput } from "./tool-output.js"
 import { Vcs } from "./vcs.js"
 import { AbsolutePath } from "./schema.js"
 
-export { LocationServiceMap } from "./location-service-map.js"
+export { LocationServiceMap, withLocationQueries } from "./location-service-map.js"
 
 const locationServiceNodes = [
   Location.node,
@@ -149,12 +149,7 @@ export function buildLocationServiceMap(
         },
         { idleTimeToLive: (ref) => (existsSync(ref.directory) ? Duration.infinity : Duration.zero) },
       ),
-      (inner) => ({
-        ...inner,
-        get: (ref: Location.Ref) => inner.get(canonical(ref)),
-        contextEffect: (ref: Location.Ref) => inner.contextEffect(canonical(ref)),
-        invalidate: (ref: Location.Ref) => inner.invalidate(canonical(ref)),
-      }),
+      (inner) => withLocationQueries(inner, canonical),
     ),
   )
 }

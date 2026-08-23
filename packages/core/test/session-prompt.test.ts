@@ -25,7 +25,8 @@ import { SessionInbox } from "@opencode-ai/core/session/inbox"
 import { SessionInboxTable, SessionMessageTable, SessionTable } from "@opencode-ai/core/session/sql"
 import { SessionStore } from "@opencode-ai/core/session/store"
 import { LocationServiceMap } from "@opencode-ai/core/location-service-map"
-import type { LocationServices } from "@opencode-ai/core/location-services"
+import { Location } from "@opencode-ai/core/location"
+import { withLocationQueries, type LocationServices } from "@opencode-ai/core/location-services"
 import { Image } from "@opencode-ai/core/image"
 import { PluginSupervisor } from "@opencode-ai/core/plugin/supervisor"
 import { Snapshot } from "@opencode-ai/core/snapshot"
@@ -58,33 +59,36 @@ const execution = Layer.succeed(
 )
 const locations = Layer.effect(
   LocationServiceMap.Service,
-  LayerMap.make(
-    () =>
-      // These operations resolve Location services lazily and must wait for plugin-projected state.
-      // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion
-      Layer.unwrap(
-        Effect.sync(() => {
-          let ready = false
-          return Layer.mergeAll(
-            Layer.mock(Image.Service, {
-              normalize: (_resource, content) =>
-                ready
-                  ? Effect.succeed(content.content.length > 5 * 1024 * 1024 ? { ...content, content: "AA==" } : content)
-                  : Effect.die(new Error("Image service used before plugins were ready")),
-            }),
-            Layer.mock(Snapshot.Service, {
-              capture: () =>
-                ready ? Effect.undefined : Effect.die(new Error("Snapshot used before plugins were ready")),
-              restore: () =>
-                ready ? Effect.void : Effect.die(new Error("Snapshot used before plugins were ready")),
-            }),
-            Layer.succeed(
-              PluginSupervisor.Service,
-              PluginSupervisor.Service.of({ flush: Effect.sync(() => (ready = true)) }),
-            ),
-          )
-        }),
-      ) as unknown as Layer.Layer<LocationServices>,
+  Effect.map(
+    LayerMap.make<Location.Ref, Layer.Layer<LocationServices>>(
+      () =>
+        // These operations resolve Location services lazily and must wait for plugin-projected state.
+        // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion
+        Layer.unwrap(
+          Effect.sync(() => {
+            let ready = false
+            return Layer.mergeAll(
+              Layer.mock(Image.Service, {
+                normalize: (_resource, content) =>
+                  ready
+                    ? Effect.succeed(content.content.length > 5 * 1024 * 1024 ? { ...content, content: "AA==" } : content)
+                    : Effect.die(new Error("Image service used before plugins were ready")),
+              }),
+              Layer.mock(Snapshot.Service, {
+                capture: () =>
+                  ready ? Effect.undefined : Effect.die(new Error("Snapshot used before plugins were ready")),
+                restore: () =>
+                  ready ? Effect.void : Effect.die(new Error("Snapshot used before plugins were ready")),
+              }),
+              Layer.succeed(
+                PluginSupervisor.Service,
+                PluginSupervisor.Service.of({ flush: Effect.sync(() => (ready = true)) }),
+              ),
+            )
+          }),
+        ) as unknown as Layer.Layer<LocationServices>,
+    ),
+    withLocationQueries,
   ),
 )
 const it = testEffect(

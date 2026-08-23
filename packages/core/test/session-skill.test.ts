@@ -7,7 +7,7 @@ import { LayerNode } from "@opencode-ai/util/effect/layer-node"
 import { Bus } from "@opencode-ai/core/bus"
 import { Location } from "@opencode-ai/core/location"
 import { LocationServiceMap } from "@opencode-ai/core/location-service-map"
-import type { LocationServices } from "@opencode-ai/core/location-services"
+import { withLocationQueries, type LocationServices } from "@opencode-ai/core/location-services"
 import { Project } from "@opencode-ai/core/project"
 import { AbsolutePath } from "@opencode-ai/core/schema"
 import { Session } from "@opencode-ai/core/session"
@@ -37,11 +37,14 @@ const skills = Layer.mock(Skill.Service, {
 })
 const locations = Layer.effect(
   LocationServiceMap.Service,
-  LayerMap.make(
-    () =>
-      // The skill endpoint only needs the location-scoped Skill service.
-      // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion
-      skills as unknown as Layer.Layer<LocationServices>,
+  Effect.map(
+    LayerMap.make<Location.Ref, Layer.Layer<LocationServices>>(
+      () =>
+        // The skill endpoint only needs the location-scoped Skill service.
+        // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion
+        skills as unknown as Layer.Layer<LocationServices>,
+    ),
+    withLocationQueries,
   ),
 )
 const it = testEffect(

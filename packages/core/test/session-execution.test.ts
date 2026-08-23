@@ -5,7 +5,8 @@ import { AppNodeBuilder } from "@opencode-ai/core/effect/app-node-builder"
 import { LayerNode } from "@opencode-ai/util/effect/layer-node"
 import { Bus } from "@opencode-ai/core/bus"
 import { LocationServiceMap } from "@opencode-ai/core/location-service-map"
-import type { LocationServices } from "@opencode-ai/core/location-services"
+import { Location } from "@opencode-ai/core/location"
+import { withLocationQueries, type LocationServices } from "@opencode-ai/core/location-services"
 import { Project } from "@opencode-ai/core/project"
 import { ProjectTable } from "@opencode-ai/core/project/sql"
 import { AbsolutePath } from "@opencode-ai/core/schema"
@@ -529,11 +530,14 @@ function buildExecution(
     )
     const locations = Layer.effect(
       LocationServiceMap.Service,
-      LayerMap.make(
-        () =>
-          // The local execution test only needs the Session runner from the Location graph.
-          // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion
-          runner as unknown as Layer.Layer<LocationServices>,
+      Effect.map(
+        LayerMap.make<Location.Ref, Layer.Layer<LocationServices>>(
+          () =>
+            // The local execution test only needs the Session runner from the Location graph.
+            // oxlint-disable-next-line typescript-eslint/no-unsafe-type-assertion
+            runner as unknown as Layer.Layer<LocationServices>,
+        ),
+        withLocationQueries,
       ),
     )
     return yield* Layer.buildWithScope(
