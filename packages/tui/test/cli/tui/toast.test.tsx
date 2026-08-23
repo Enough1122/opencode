@@ -70,3 +70,25 @@ test("activation dismisses a toast without an action", async () => {
     app.renderer.destroy()
   }
 })
+
+test("renders structured SDK errors instead of the generic message", async () => {
+  let toast: ToastContext | undefined
+  const Capture = captureToast((value) => (toast = value))
+  const app = await testRender(() => (
+    <ToastProvider>
+      <Capture />
+    </ToastProvider>
+  ))
+
+  try {
+    await app.waitFor(() => toast !== undefined)
+    toast!.error({ name: "APIError", data: { message: "rate limited", statusCode: 429 } })
+
+    expect(toast!.currentToast?.variant).toBe("error")
+    expect(toast!.currentToast?.message).toContain("rate limited")
+    expect(toast!.currentToast?.message).toContain("429")
+    expect(toast!.currentToast?.message).not.toContain("An unknown error has occurred")
+  } finally {
+    app.renderer.destroy()
+  }
+})

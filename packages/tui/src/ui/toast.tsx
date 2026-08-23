@@ -4,6 +4,8 @@ import { useTheme } from "../context/theme"
 import { useRenderer, useTerminalDimensions } from "@opentui/solid"
 import { SplitBorder } from "./border"
 import { TextAttributes } from "@opentui/core"
+import { errorMessage } from "../util/error"
+import { isRecord } from "../util/record"
 export type ToastOptions = {
   title?: string
   message: string
@@ -164,15 +166,10 @@ function init() {
       setStore("currentToast", toastOptions)
       start(toastOptions.duration)
     },
-    error: (err: any) => {
-      if (err instanceof Error)
-        return toast.show({
-          variant: "error",
-          message: err.message,
-        })
+    error: (err: unknown) => {
       toast.show({
         variant: "error",
-        message: "An unknown error has occurred",
+        message: toastErrorMessage(err),
       })
     },
     pause() {
@@ -201,6 +198,16 @@ function init() {
   }
   onCleanup(clear)
   return toast
+}
+
+function toastErrorMessage(error: unknown): string {
+  if (!isRecord(error)) return "An unknown error has occurred"
+  const base = errorMessage(error)
+  const prefix = typeof error.name === "string" ? `${error.name}: ` : ""
+  const data = isRecord(error.data) ? error.data : undefined
+  const details = [data?.code, data?.statusCode].filter((detail) => typeof detail === "string" || typeof detail === "number")
+  const suffix = details.length > 0 ? ` (${details.join(", ")})` : ""
+  return `${prefix}${base}${suffix}`
 }
 
 export type ToastContext = ReturnType<typeof init>
